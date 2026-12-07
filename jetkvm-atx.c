@@ -20,7 +20,12 @@
 #define UART_ID uart0
 #define UART_IRQ (UART_ID == uart0 ? UART0_IRQ : UART1_IRQ)
 #define BAUD_RATE 115200
+#if DEBUG_LOG
+// USB needs 48 MHz system clock
+#define MY_SYS_CLK_KHZ 48000
+#else
 #define MY_SYS_CLK_KHZ 24000
+#endif
 
 #define UART_TX_PIN 16
 #define UART_RX_PIN 17
@@ -99,7 +104,7 @@ static bool on_heartbeat_timer(repeating_timer_t *rt)
 }
 
 int main(void)
-{  
+{
     set_sys_clock_khz(MY_SYS_CLK_KHZ, true);
 
 #if DEBUG_LOG
@@ -110,6 +115,7 @@ int main(void)
     clock_stop(clk_adc);
 
     // 2. Power down the USB PLL
+    // ensure PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK is set if set_sys_clock_khz is called
     pll_deinit(pll_usb);
 #endif
 

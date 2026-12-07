@@ -63,4 +63,6 @@ pico_add_extra_outputs(jetkvm-atx)
 #The default XOSC startup time is 1ms, which is too short for our XOSC
 add_compile_definitions(
     PICO_XOSC_STARTUP_DELAY_MULTIPLIER=64
+    # Prevent peripheral clock from switching to USB PLL (turned off later)
+    PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1
 )
