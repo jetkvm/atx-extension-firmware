@@ -12,7 +12,7 @@
 This is an ATX power control module for the JetKVM platform, built on the Raspberry Pi RP2040, the same chip as the Raspberry Pi Pico. It provides remote control of PC power and reset functions, along with status monitoring of power and drive activity LEDs.
 
 ## Features
-- Remote control of PC power and reset buttons via UART interface
+- Remote control of PC power and reset buttons via USB CDC serial
 - Power and HDD activity LED status monitoring
 
 If you've found an issue and want to report it, please check our [Issues](https://github.com/jetkvm/atx-extension-firmware/issues) page. Make sure the description contains information about the firmware version you're using, your hardware setup, and a clear explanation of the steps to reproduce the issue.

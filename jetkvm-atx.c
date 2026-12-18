@@ -2,26 +2,19 @@
 #include <string.h>
 #include "pico/stdlib.h"
 #include "hardware/watchdog.h"
-#include "hardware/uart.h"
 #include "hardware/gpio.h"
 
-#define UART_ID uart0
-#define BAUD_RATE 115200
-
-#define UART_TX_PIN 16
-#define UART_RX_PIN 17
 #define BTN_RST_PIN 18
 #define BTN_PWR_PIN 19
 #define LED_HDD_PIN 20
 #define LED_PWR_PIN 21
 
-#define UART_BUF_SIZE 128
-static char uart_buf[UART_BUF_SIZE];
-static int uart_buf_pos = 0;
+#define USB_BUF_SIZE 128
+static char usb_buf[USB_BUF_SIZE];
+static int usb_buf_pos = 0;
 
-void on_uart_line(const char *line)
+static void on_usb_line(const char *line)
 {
-    printf("UART LINE: %s\n", line);
     if (strcmp(line, "BTN_RST_ON\n") == 0)
     {
         gpio_put(BTN_RST_PIN, 1);
@@ -40,22 +33,22 @@ void on_uart_line(const char *line)
     }
 }
 
-void on_uart_rx()
+static void poll_usb_rx(void)
 {
-    while (uart_is_readable(UART_ID))
+    int ch;
+    while ((ch = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT)
     {
-        uint8_t ch = uart_getc(UART_ID);
+        if (ch == '\r')
+            continue;
 
-        if (uart_buf_pos < UART_BUF_SIZE - 1)
-        {
-            uart_buf[uart_buf_pos++] = ch;
-        }
+        if (usb_buf_pos < USB_BUF_SIZE - 1)
+            usb_buf[usb_buf_pos++] = (char)ch;
 
-        if (ch == '\n' || uart_buf_pos >= UART_BUF_SIZE - 1)
+        if (ch == '\n' || usb_buf_pos >= USB_BUF_SIZE - 1)
         {
-            uart_buf[uart_buf_pos] = '\0';
-            on_uart_line(uart_buf);
-            uart_buf_pos = 0;
+            usb_buf[usb_buf_pos] = '\0';
+            on_usb_line(usb_buf);
+            usb_buf_pos = 0;
         }
     }
 }
@@ -64,24 +57,7 @@ int main()
 {
     stdio_init_all();
 
-    if (watchdog_caused_reboot())
-    {
-        printf("Rebooted by Watchdog!\n");
-    }
-
     watchdog_enable(8388, true);
-
-    gpio_set_function(UART_TX_PIN, UART_FUNCSEL_NUM(UART_ID, UART_TX_PIN));
-    gpio_set_function(UART_RX_PIN, UART_FUNCSEL_NUM(UART_ID, UART_RX_PIN));
-
-    uart_init(UART_ID, BAUD_RATE);
-    uart_set_hw_flow(UART_ID, false, false);
-    uart_set_format(UART_ID, 8, 1, UART_PARITY_NONE);
-    uart_set_fifo_enabled(UART_ID, true);
-    int UART_IRQ = UART_ID == uart0 ? UART0_IRQ : UART1_IRQ;
-    irq_set_exclusive_handler(UART_IRQ, on_uart_rx);
-    irq_set_enabled(UART_IRQ, true);
-    uart_set_irq_enables(UART_ID, true, false);
 
     gpio_init(BTN_RST_PIN);
     gpio_set_dir(BTN_RST_PIN, GPIO_OUT);
@@ -108,15 +84,13 @@ int main()
     char message[6];
     while (true)
     {
+        poll_usb_rx();
         uint64_t now = time_us_64();
 
         bool new_led_hdd_state = gpio_get(LED_HDD_PIN);
         bool new_led_pwr_state = gpio_get(LED_PWR_PIN);
         bool new_btn_rst_state = gpio_get(BTN_RST_PIN);
         bool new_btn_pwr_state = gpio_get(BTN_PWR_PIN);
-
-        // printf("LED_HDD_PIN: %d\n", new_led_hdd_state);
-        // printf("LED_PWR_PIN: %d\n", new_led_pwr_state);
 
         bool states_changed = new_led_hdd_state != led_hdd_state ||
                               new_led_pwr_state != led_pwr_state ||
@@ -127,9 +101,9 @@ int main()
         if (states_changed || (now - last_update_sent > 1000000))
         {
             snprintf(message, 6, "%d%d%d%d\n", new_led_hdd_state, new_led_pwr_state, new_btn_rst_state, new_btn_pwr_state);
-            uart_puts(UART_ID, message);
+            for (int i = 0; message[i] != '\0'; ++i)
+                putchar_raw(message[i]);
             last_update_sent = now;
-            printf("Sent at %llu: %s", now, message);
 
             led_hdd_state = new_led_hdd_state;
             led_pwr_state = new_led_pwr_state;
@@ -144,7 +118,5 @@ int main()
         }
 
         sleep_ms(10);
-
-        // uart_puts(UART_ID, "Hello, UART!\n");
     }
 }

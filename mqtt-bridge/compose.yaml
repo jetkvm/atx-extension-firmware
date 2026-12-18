@@ -1,0 +1,25 @@
+services:
+  atx-mqtt:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    devices:
+      - "${ATX_SERIAL_DEVICE:-/dev/ttyACM0}:/dev/atx"
+    group_add:
+      - "${DIALOUT_GID:-20}"
+    environment:
+      MQTT_HOST: "${MQTT_HOST:?Set MQTT_HOST}"
+      MQTT_PORT: "${MQTT_PORT:-1883}"
+      MQTT_USERNAME: "${MQTT_USERNAME:-}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD:-}"
+      MQTT_TLS: "${MQTT_TLS:-false}"
+      DEVICE_ID: "${DEVICE_ID:-atx_pi}"
+      DEVICE_NAME: "${DEVICE_NAME:-ATX Power}"
+      SERIAL_PORT: /dev/atx
+      POWER_LED_ACTIVE_LOW: "${POWER_LED_ACTIVE_LOW:-true}"
+      DEBOUNCE_SECONDS: "${DEBOUNCE_SECONDS:-5}"
+      PULSE_SECONDS: "${PULSE_SECONDS:-0.3}"
+      STATUS_TIMEOUT_SECONDS: "${STATUS_TIMEOUT_SECONDS:-4}"

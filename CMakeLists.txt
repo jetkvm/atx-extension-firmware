@@ -40,7 +40,7 @@ add_executable(jetkvm-atx jetkvm-atx.c )
 pico_set_program_name(jetkvm-atx "jetkvm-atx")
 pico_set_program_version(jetkvm-atx "0.1")
 
-# Modify the below lines to enable/disable output over UART/USB
+# Use USB CDC for the command and status stream
 pico_enable_stdio_uart(jetkvm-atx 0)
 pico_enable_stdio_usb(jetkvm-atx 1)
 

@@ -11,7 +11,7 @@ Do not open a public issue for it. Include the firmware version and your hardwar
 
 ## Scope
 
-The ATX extension presses the computer's power and reset buttons, and reads its power and drive activity LEDs, on commands that the JetKVM sends over a serial (UART) link. A report is in scope when it is about the firmware in this repository.
+The ATX extension presses the computer's power and reset buttons, and reads its power and drive activity LEDs, on commands that the JetKVM sends over a USB CDC serial link. A report is in scope when it is about the firmware in this repository.
 
 Out of scope:
 
